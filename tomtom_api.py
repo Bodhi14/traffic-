@@ -28,7 +28,7 @@ def _get_json(url, params):
         raise RuntimeError(f"TomTom error (HTTP {res.status_code}): {msg}")
     return data
 
-def route(route, key, with_shape=False):
+def route(route, key, with_shape=False, signal_delay_exclusion_reason=None):
     points = [route["start"], route["end"]]
     coords = ":".join(f"{p['lat']},{p['lon']}" for p in points)
 
@@ -57,6 +57,9 @@ def route(route, key, with_shape=False):
         "no_traffic_min": minutes("noTrafficTravelTimeInSeconds"),
         "delay_min": round(s.get("trafficDelayInSeconds", 0) / 60, 2),
         "jam_sections": len(jams),         
+        "signal_delay_estimate": _signal_delay_estimate(
+            s, s["lengthInMeters"] / 1000, signal_delay_exclusion_reason
+        ),
     }
     if with_shape:
         result["shape"] = [(p["latitude"], p["longitude"]) for leg in r["legs"] for p in leg["points"]]
@@ -69,7 +72,7 @@ def location_flow(point, key, with_shape=False):
     snapped_m = _distance_to_road_m(point["lat"], point["lon"], road)
 
     result = {
-        "road_class": f.get("frc"),#FRC0 is a motorway, FRC6 a small local road
+        "road_class": f.get("frc"),
         "current_speed_kmh": f.get("currentSpeed"),
         "free_flow_speed_kmh": f.get("freeFlowSpeed"),
         "current_travel_s": f.get("currentTravelTime"),
@@ -88,6 +91,42 @@ INCIDENT_TYPES = {
     11: "Flooding", 14: "Broken-down vehicle",
 }
 DELAY_SIZES = {0: "Unknown", 1: "Minor", 2: "Moderate", 3: "Major", 4: "Undefined"}
+
+def _signal_delay_estimate(summary, distance_km, exclusion_reason=None):
+    """Return an inferred signal/queue delay with enough context to audit it."""
+    live_s = summary.get("travelTimeInSeconds")
+    empty_road_s = summary.get("noTrafficTravelTimeInSeconds")
+    historic_s = summary.get("historicTrafficTravelTimeInSeconds")
+
+    estimate = {
+        "eligible": not exclusion_reason,
+        "exclusion_reason": exclusion_reason,
+        "method": "trafficDelayInSeconds_vs_noTrafficTravelTimeInSeconds",
+        "delay_seconds": None,
+        "delay_minutes": None,
+        "delay_per_km_seconds": None,
+        "live_minus_historic_seconds": (
+            round(live_s - historic_s, 2)
+            if live_s is not None and historic_s is not None
+            else None
+        ),
+    }
+    if exclusion_reason or distance_km <= 0:
+        return estimate
+
+    reported_delay_s = summary.get("trafficDelayInSeconds")
+    if reported_delay_s is None and live_s is not None and empty_road_s is not None:
+        reported_delay_s = live_s - empty_road_s
+    if reported_delay_s is None:
+        return estimate
+
+    delay_s = max(0, round(reported_delay_s, 2))
+    estimate.update({
+        "delay_seconds": delay_s,
+        "delay_minutes": round(delay_s / 60, 2),
+        "delay_per_km_seconds": round(delay_s / distance_km, 2),
+    })
+    return estimate
 
 def area_incidents(box, key):
     fields = ("{incidents{type,geometry{type,coordinates},properties{id,iconCategory,magnitudeOfDelay,"

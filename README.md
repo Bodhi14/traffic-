@@ -34,7 +34,13 @@ python check_incidents.py
 ```
 
 `check_coverage.py` stores Mapbox and TomTom route observations plus TomTom point-flow
-observations. `check_incidents.py` stores both individual incidents and an incident-run record,
+observations. Each TomTom route document also contains `tomtom_signal_delay_estimate`, an inferred
+aggregate signal-and-queue delay (seconds, minutes, and seconds per kilometre) based on
+`trafficDelayInSeconds` versus empty-road travel time. The estimate includes its method and
+eligibility metadata. It is left unset when the area has a current TomTom incident or rain
+event, because those periods are excluded from the signal baseline. This is not a live
+traffic-signal status and should be validated with field observations.
+`check_incidents.py` stores both individual incidents and an incident-run record,
 including runs where TomTom reports zero incidents. The existing `traffic_snapshot.py` command
 also writes primary Mapbox snapshots, but it is not needed in the hourly job because
 `check_coverage.py` already includes those routes.
