@@ -10,6 +10,9 @@ import config
 
 COLLECTIONS = {
     "routes": "route_snapshots",
+    "locations": "location_snapshots",
+    "incident_summary": "incident_summaries",
+    "raw_responses": "raw_responses",
     "coverage_routes": "coverage_route_snapshots",
     "coverage_points": "point_snapshots",
     "incidents": "incident_snapshots",
@@ -29,6 +32,7 @@ def _collection(kind: str) -> Collection:
     if collection_name is None:
         raise ValueError(f"Unsupported MongoDB collection kind: {kind}")
 
+<<<<<<< HEAD
     client = MongoClient(uri, serverSelectionTimeoutMS=config.REQUEST_TIMEOUT * 1000)
     database = client[database_name]
     try:
@@ -68,6 +72,19 @@ def _collection(kind: str) -> Collection:
     except (PyMongoError, RuntimeError):
         client.close()
         raise
+=======
+    collection = client[database_name][collection_name]
+    collection.create_index("observed_at")
+    if kind in {"routes", "coverage_routes"}:
+        collection.create_index([("route_name", 1), ("observed_at", -1)])
+    elif kind == "coverage_points":
+        collection.create_index([("point_name", 1), ("observed_at", -1)])
+    elif kind == "locations":
+        collection.create_index([("location", 1), ("observed_at", -1)])
+    elif kind == "raw_responses":
+        collection.create_index([("api", 1), ("name", 1), ("observed_at", -1)])
+    return collection
+>>>>>>> 6b1635b5a9b3a5fb25b8a031d1e3cb238d4e4c7f
 
 
 def save(kind: str, rows: list[dict]) -> int:
@@ -107,5 +124,15 @@ def save_incident_run(ctx: dict, incidents: list[dict]) -> None:
     }
     try:
         collection.insert_one(document)
+    finally:
+        collection.database.client.close()
+
+
+def has_rows_starting(kind: str, time_prefix: str) -> bool:
+    # True if a document's run_time_ist starts with time_prefix,
+    # e.g. "2026-11-02 18" = "anything saved during 6 pm on 2 Nov?"
+    collection = _collection(kind)
+    try:
+        return collection.find_one({"run_time_ist": {"$regex": f"^{time_prefix}"}}, {"_id": 1}) is not None
     finally:
         collection.database.client.close()

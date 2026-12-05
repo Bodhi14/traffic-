@@ -1,8 +1,15 @@
 name: Log Traffic
 on:
   schedule:
-    - cron: '30 * * * *'      # hourly, at 00 minutes IST
-  workflow_dispatch:
+    - cron: '30 * * * *'      # hourly backup only; cron-job.org triggers the 15-minute runs
+  workflow_dispatch:          # cron-job.org uses this
+
+permissions:
+  contents: read
+
+concurrency:                  # never two runs at the same time
+  group: log-traffic
+  cancel-in-progress: false
 
 jobs:
   log:
@@ -12,15 +19,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+          cache: pip
       - run: pip install -r requirements.txt
-      - run: python check_coverage.py
-        env:
-          MAPBOX_TOKEN: ${{ secrets.MAPBOX_TOKEN }}
-          TOMTOM_KEY: ${{ secrets.TOMTOM_KEY }}
-          MONGODB_URI: ${{ secrets.MONGODB_URI }}
-          MONGODB_DATABASE: ${{ secrets.MONGODB_DATABASE }}
-      - run: python check_incidents.py
+      - run: python traffic_snapshot.py
         env:
           TOMTOM_KEY: ${{ secrets.TOMTOM_KEY }}
           MONGODB_URI: ${{ secrets.MONGODB_URI }}
           MONGODB_DATABASE: ${{ secrets.MONGODB_DATABASE }}
+      - name: Keep the CSV backup if the run failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: csv-backup-${{ github.run_id }}
+          path: data/*.csv

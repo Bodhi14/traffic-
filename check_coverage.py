@@ -69,6 +69,7 @@ def run_test():
     mapbox_token = mapbox_api.get_token()
     tomtom_key = tomtom_api.get_key()
     ctx = context.get_run_context()
+<<<<<<< HEAD
     routes = config.ROUTES + config.CANDIDATE_ROUTES
     try:
         incidents = tomtom_api.area_incidents(config.AREA_BOX, tomtom_key)
@@ -87,6 +88,11 @@ def run_test():
         for r in routes
     ]
     point_rows = [test_point(p, tomtom_key, ctx) for p in config.CANDIDATE_POINTS]
+=======
+    routes = config.ROUTES
+    route_rows = [test_route(r, mapbox_token, tomtom_key, ctx) for r in routes]
+    point_rows = [test_point(p, tomtom_key, ctx) for p in config.LOCATIONS]
+>>>>>>> 6b1635b5a9b3a5fb25b8a031d1e3cb238d4e4c7f
     storage.save("coverage_routes", route_rows)
     storage.save("coverage_points", point_rows)
     saved_routes = mongodb_storage.save("coverage_routes", route_rows)
