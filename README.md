@@ -37,8 +37,8 @@ python check_incidents.py
 observations. Each TomTom route document also contains `tomtom_signal_delay_estimate`, an inferred
 aggregate signal-and-queue delay (seconds, minutes, and seconds per kilometre) based on
 `trafficDelayInSeconds` versus empty-road travel time. The estimate includes its method and
-eligibility metadata. It is left unset when the area has a current TomTom incident or rain
-event, because those periods are excluded from the signal baseline. This is not a live
+eligibility metadata. Its estimate values are left unset when the area has a current TomTom
+incident or rain event, because those periods are excluded from the signal baseline. This is not a live
 traffic-signal status and should be validated with field observations.
 `check_incidents.py` stores both individual incidents and an incident-run record,
 including runs where TomTom reports zero incidents. The existing `traffic_snapshot.py` command
@@ -49,14 +49,16 @@ The MongoDB collections are:
 
 | Collection | Contents |
 |---|---|
-| `coverage_route_snapshots` | Mapbox/TomTom measurements for primary and candidate routes |
+| `coverage_route_snapshots` | Mapbox/TomTom measurements for primary and candidate routes (MongoDB time-series collection using `observed_at`, created automatically if missing) |
 | `point_snapshots` | TomTom speed, free-flow speed, confidence, and road matching |
 | `incident_snapshots` | Individual incident records |
 | `incident_runs` | One record per collection run, including `incident_count = 0` |
 | `route_snapshots` | Primary Mapbox snapshots from the optional `traffic_snapshot.py` command |
 
 Every document contains the original `run_time_ist` and a timezone-aware `observed_at` field.
-Indexes are created on time and route/point names so historical queries remain practical.
+Ordinary collections receive indexes on time and route/point names so historical queries remain practical.
+Time-series collections use their configured time field and do not receive regular-collection
+indexes; route snapshots are automatically created as a time-series collection when missing.
 
 ## Scheduling with GitHub Actions
 

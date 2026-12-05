@@ -73,12 +73,15 @@ def run_test():
     try:
         incidents = tomtom_api.area_incidents(config.AREA_BOX, tomtom_key)
     except RuntimeError as e:
-        raise SystemExit(f"Incident check required for signal-delay estimates failed: {e}")
-    exclusion_reason = None
-    if incidents:
-        exclusion_reason = "current_tomtom_incident_in_area"
-    if any(i["type"] == "Rain" for i in incidents):
-        exclusion_reason = "current_tomtom_rain_or_incident_in_area"
+        incidents = []
+        exclusion_reason = "incident_check_unavailable"
+        print(f"Warning: signal-delay estimate excluded because incident check failed: {e}")
+    else:
+        exclusion_reason = None
+        if incidents:
+            exclusion_reason = "current_tomtom_incident_in_area"
+        if any(i["type"] == "Rain" for i in incidents):
+            exclusion_reason = "current_tomtom_rain_or_incident_in_area"
     route_rows = [
         test_route(r, mapbox_token, tomtom_key, ctx, exclusion_reason)
         for r in routes

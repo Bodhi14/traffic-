@@ -72,7 +72,7 @@ def location_flow(point, key, with_shape=False):
     snapped_m = _distance_to_road_m(point["lat"], point["lon"], road)
 
     result = {
-        "road_class": f.get("frc"),
+        "road_class": f.get("frc"),#FRC0 is a motorway, FRC6 a small local road
         "current_speed_kmh": f.get("currentSpeed"),
         "free_flow_speed_kmh": f.get("freeFlowSpeed"),
         "current_travel_s": f.get("currentTravelTime"),
