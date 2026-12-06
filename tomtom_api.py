@@ -33,13 +33,8 @@ def _get_json(url, params):
             "response_kb": round(len(res.content) / 1024, 2)}
     return data, size
 
-<<<<<<< HEAD
-def route(route, key, with_shape=False, signal_delay_exclusion_reason=None):
-    points = [route["start"], route["end"]]
-=======
-def route(route, key, with_shape=False, with_raw=False):
+def route(route, key, with_shape=False, with_raw=False, signal_delay_exclusion_reason=None):
     points = [route["start"]] + ([route["via"]] if route.get("via") else []) + [route["end"]]
->>>>>>> 6b1635b5a9b3a5fb25b8a031d1e3cb238d4e4c7f
     coords = ":".join(f"{p['lat']},{p['lon']}" for p in points)
 
     params = {
@@ -66,15 +61,11 @@ def route(route, key, with_shape=False, with_raw=False):
         "historic_min": minutes("historicTrafficTravelTimeInSeconds"),
         "no_traffic_min": minutes("noTrafficTravelTimeInSeconds"),
         "delay_min": round(s.get("trafficDelayInSeconds", 0) / 60, 2),
-<<<<<<< HEAD
-        "jam_sections": len(jams),         
+        "jam_sections": len(jams),
         "signal_delay_estimate": _signal_delay_estimate(
             s, s["lengthInMeters"] / 1000, signal_delay_exclusion_reason
         ),
-=======
-        "jam_sections": len(jams),
         **size,
->>>>>>> 6b1635b5a9b3a5fb25b8a031d1e3cb238d4e4c7f
     }
     if with_raw:
         result["raw"] = data
